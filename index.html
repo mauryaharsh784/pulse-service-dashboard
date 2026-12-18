@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pulse · Service overview</title>
+    <link rel="icon" href="data:," />
+    <script>
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.theme ||
+          (matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light");
+      } catch {}
+    </script>
+    <link rel="stylesheet" href="./styles.css" />
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <strong
+          ><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+            <rect width="34" height="34" rx="10" fill="#6154eb" />
+            <path
+              d="M5 18h5l4-10 5 18 4-12 2 4h4"
+              stroke="white"
+              stroke-width="2.6"
+              fill="none"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+            /></svg
+          >Pulse</strong
+        >
+        <span class="context">Operations overview</span>
+        <span id="snapshot"></span>
+        <button id="quality" popovertarget="notes" disabled>
+          Data quality
+        </button>
+        <div popover id="notes">
+          <h2>Dataset quality</h2>
+          <ul></ul>
+          <p>
+            First record kept per service, region and day. Missing days are left
+            blank. Missing latency and excluded charges leave traffic intact.
+          </p>
+        </div>
+        <button id="theme"></button>
+      </div>
+    </header>
+    <main class="wrap">
+      <h1>Service overview</h1>
+      <p>Monitor traffic, reliability, and infrastructure spend.</p>
+      <fieldset id="filters" disabled aria-label="Filters">
+        <label
+          ><i data-icon="search"></i
+          ><input
+            type="search"
+            id="query"
+            aria-label="Search services or regions"
+            placeholder="Search services or regions"
+        /></label>
+        <label
+          ><i data-icon="layers"></i
+          ><select id="service" aria-label="Service">
+            <option value="">All services</option></select
+          ><i data-icon="down"></i
+        ></label>
+        <button id="range" popovertarget="picker">Date range</button>
+        <div id="picker" popover>
+          <div id="presets"></div>
+          <b>Custom range</b>
+          <label>From<input type="date" id="start" /></label>
+          <label>To<input type="date" id="end" /></label>
+        </div>
+        <button id="reset">
+          <i data-icon="reset"></i>Reset<span> filters</span>
+        </button>
+      </fieldset>
+      <div id="status" role="status" class="sr"></div>
+      <div id="output"></div>
+    </main>
+  </body>
+</html>
