@@ -1,183 +1,37 @@
-# Pulse — Service Usage Dashboard
+# Pulse
 
-A lightweight operations dashboard for monitoring traffic, reliability, and infrastructure spend across eight services over 30 days.
+A morning review of traffic, reliability and infrastructure spend for eight services. Start with the largest rise in error rate, then check its volume and absolute errors before escalating.
 
-Designed to help an operations lead identify service degradation and make informed decisions during a ten-minute morning review.
+![Pulse service overview](desktop.png)
 
-![Pulse Dashboard](desktop.png)
+[Mobile view](mobile.png) · [Dark theme](dark.png)
 
-[Mobile Preview](mobile.png) · [Dark Mode](dark.png)
+## Run
 
-## Features
+With Node.js 22.12+ run `node server.mjs` and open http://localhost:3000. No installation required. If 3000 is busy, run `$env:PORT=3118; node server.mjs` in PowerShell and open http://localhost:3118.
 
-- Interactive usage trends and sparklines
-- Weighted error rate calculations
-- Infrastructure spend monitoring
-- Automatic service degradation detection
-- Service and region search
-- Date range filters and quick presets
-- Sortable service breakdown
-- Data quality reporting
-- Responsive mobile layout
-- Persistent light and dark themes
-- Offline preview support
+Run `node --test` for the snapshot, cleaning, filtering, coverage and trend tests. For offline review, extract all files and open index.html in a modern browser. Run `node build-offline.mjs` after changing usage.mjs or the dataset. Restart the server after edits because it reads files at startup.
 
-## Tech Stack
+## Reading the dashboard
 
-- **Frontend:** HTML5, CSS3, Vanilla JavaScript
-- **Backend:** Node.js
-- **Charts:** Native SVG
-- **Typography:** Inter
-- **Testing:** Node.js Test Runner
+- Search services or regions, select a service, or choose a date range. Presets end on the latest dataset day. Select a service row or View service to investigate.
+- Requests and errors are sums. Error rate is summed errors divided by summed requests times 100, including for each chart day. Known spend adds non-negative USD charges in cents. Amber points mark incomplete coverage. Missing values break the line.
+- KPI comparisons use the preceding equal-length period with complete service-days and, for spend, complete prices. The full month has no earlier history. Try search with Last 7 days for a complete comparison.
+- The alert and Change column compare the last seven selected days with the seven before them. Shorter ranges use two equal adjacent windows ending on the final day, dropping an odd extra day. Incomplete windows are skipped. Differences use unrounded rates in percentage points. There is no minimum traffic threshold, so small services can be volatile.
+- Hover, tap or use arrow keys on a chart. Table sparklines scale independently to reveal shape. Sorting Daily trend uses the last day's error rate.
 
-No external database, API keys, or runtime npm dependencies are required.
+## Data decisions
 
-## Getting Started
+The [October snapshot](https://hiring.id8devhub.com/datasets/service-usage.json) yields 239 service-days, 44,229,319 requests, 167,518 errors (0.379%) and $16,713.25 in known charges. Data quality covers the entire file.
 
-### Prerequisites
+Keep the first row per case-insensitive service, region and date. Oct 12 repeats a payment row. Oct 19 contains a conflicting Payments-API row and lacks web-gateway. Excluding the later row avoids guessing its owner but could undercount traffic. Two missing latencies stay null. The negative Oct 9 search charge may be a credit, so its price is excluded pending confirmation. Traffic stays intact.
 
-Node.js version 22.12 or higher.
+## Implementation
 
-### Run Locally
+Node's HTTP server exposes cleaned rows and notes at `GET /api/usage`. Vanilla JavaScript filters this small response locally. Native SVG, CSS variables and bundled Inter keep the preview offline. Larger histories would need server-side aggregation.
 
-    node server.mjs
+Codex inspected the supplied project, implemented the redesign, added regression tests and exercised the UI in Chrome using Playwright. With more time, confirm the Oct 19 mapping with the source owner and introduce stable service IDs.
 
-Open http://localhost:3000 in your browser.
+## Vercel
 
-If port 3000 is already occupied, use PowerShell:
-
-    $env:PORT=3118; node server.mjs
-
-Then open http://localhost:3118.
-
-### Run Tests
-
-    node --test
-
-### Offline Preview
-
-Extract the complete ZIP archive and open `index.html` in a modern browser.
-
-Regenerate the offline snapshot after modifying the dataset or shared calculation logic:
-
-    node build-offline.mjs
-
-## Dataset Overview
-
-The dashboard uses the original October service usage dataset.
-
-| Metric | Value |
-|---|---:|
-| Total Services | 8 |
-| Total Requests | 44,229,319 |
-| Total Errors | 167,518 |
-| Weighted Error Rate | 0.379% |
-| Known Infrastructure Spend | $16,713.25 |
-| Cleaned Service-Day Records | 239 |
-
-[View Original Dataset](https://hiring.id8devhub.com/datasets/service-usage.json)
-
-## Metric Definitions
-
-### Total Requests
-
-The sum of all reported requests within the selected filters.
-
-### Weighted Error Rate
-
-    Error Rate = (Total Errors / Total Requests) × 100
-
-This ensures that high-traffic services contribute proportionally to the overall error rate.
-
-### Known Spend
-
-The sum of valid, non-negative infrastructure charges in USD. Calculations use integer cents to reduce floating-point rounding errors.
-
-### Trend Comparisons
-
-KPI cards compare the selected period with the preceding equivalent period when complete historical data is available.
-
-The degradation detector compares the latest seven selected days with the preceding seven days. Shorter selections use two equal adjacent periods.
-
-Incomplete comparisons are marked as unavailable.
-
-## Data Quality Decisions
-
-The original dataset is preserved without modification.
-
-| Issue | Handling |
-|---|---|
-| Duplicate records | Keep the first occurrence |
-| Missing latency | Preserve null values and retain traffic |
-| Negative cost | Exclude the charge from known spend |
-| Conflicting service records | Exclude the later conflicting record |
-| Missing service-day coverage | Display missing data explicitly |
-
-The October 19 conflicting Payments-API record was excluded because its correct service ownership could not be confirmed.
-
-The missing web-gateway record remains unresolved. Reported totals may therefore undercount actual traffic.
-
-## API
-
-### GET /api/usage
-
-Returns cleaned service usage records and detected data quality issues.
-
-    {
-      "rows": [...],
-      "notes": [...]
-    }
-
-Filtering and aggregation are performed locally in the browser.
-
-## Project Structure
-
-    Pulse/
-    ├── index.html
-    ├── styles.css
-    ├── app.js
-    ├── server.mjs
-    ├── usage.mjs
-    ├── usage.test.mjs
-    ├── report.test.mjs
-    ├── service-usage.json
-    ├── build-offline.mjs
-    ├── offline.js
-    ├── inter.woff2
-    ├── inter-license.txt
-    ├── desktop.png
-    ├── mobile.png
-    ├── dark.png
-    └── README.md
-
-## Testing
-
-The automated test suite covers:
-
-- Dataset cleaning and duplicate handling
-- Weighted error rate calculations
-- Known spend calculations
-- Missing and incomplete data
-- Service filtering
-- Historical comparisons
-- Daily chart aggregation
-
-**Latest test results:** 7 passed, 0 failed.
-
-## Design Decisions and Trade-offs
-
-Vanilla JavaScript and native SVG keep the application lightweight and easy to review.
-
-Client-side filtering is appropriate for the current dataset size. Larger datasets would benefit from server-side aggregation.
-
-The dashboard avoids arbitrary health thresholds and fabricated comparisons. Missing information is explicitly communicated to the user.
-
-## How Codex Was Used
-
-Codex was used to inspect the existing codebase, implement the dashboard redesign, improve responsive layouts, add regression tests, and verify browser interactions using Playwright.
-
-The original dataset and existing data-cleaning rules were preserved.
-
-## Future Improvement
-
-Introduce stable service identifiers and validate conflicting records with the data source owner to prevent ambiguous service mappings and improve reporting accuracy.
+Use the directory containing index.html, package.json and api/ as the project root. Choose Other, leave build and output overrides off, and use Node.js 22.12+ or 24. Vercel serves /api/usage through api/usage.js. The local server remains independent. Verify that /api/usage returns JSON with rows and notes after deployment.
